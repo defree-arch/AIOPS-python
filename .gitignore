@@ -1,1 +1,4 @@
-venv
+venv/
+try_models.py
+__pycache__/
+*.egg-info/
