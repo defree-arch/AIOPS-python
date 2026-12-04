@@ -9,6 +9,7 @@ class Severity(int, Enum):
     WARNING = 2
     CRITICAL = 3
 
+
 @dataclass(frozen=True)
 class Metric:
     timestamp: datetime
@@ -36,12 +37,12 @@ class Event:
     id: Optional[int] = None
 
     @property
-    def duration(self) -> timedelta: #длительность либо до сих пор
-        if self.finished_at is not None: 
+    def duration(self) -> timedelta:  # РґР»РёС‚РµР»СЊРЅРѕСЃС‚СЊ Р»РёР±Рѕ РґРѕ СЃРёС… РїРѕСЂ
+        if self.finished_at is not None:
             return self.finished_at - self.started_at
-        else: 
-            return datetime.now(timezone.utc) - self.started_at #время москва в бота
+        else:
+            return datetime.now(timezone.utc) - self.started_at  # РІСЂРµРјСЏ РјРѕСЃРєРІР° РІ Р±РѕС‚Р°
 
     @property
-    def dedup_key(self) -> tuple[str, str, str]: #ключ дедупликации
+    def dedup_key(self) -> tuple[str, str, str]:  # РєР»СЋС‡ РґРµРґСѓРїР»РёРєР°С†РёРё
         return (self.source_type, self.name, self.metric)
