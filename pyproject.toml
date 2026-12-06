@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "monitoring"
 version = "0.1.0"
 description = "package for global work"
-requires-python = ">=3.10"
+requires-python = ">=3.15"
 dependencies = ["psutil"]
 
 [tool.setuptools]
