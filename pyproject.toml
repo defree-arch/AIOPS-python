@@ -7,7 +7,11 @@ name = "monitoring"
 version = "0.1.0"
 description = "package for global work"
 requires-python = ">=3.15"
-dependencies = ["psutil"]
+dependencies = [
+    "psutil",
+    "aiogram>=3.0,<4.0",
+    "python-dotenv>=1.0,<2.0"
+    ]
 
 [tool.setuptools]
 package-dir = {"" = "src"}

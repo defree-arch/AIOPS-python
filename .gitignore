@@ -4,3 +4,4 @@ try_models.py
 __pycache__/
 .env
 data/*.db
+.venv/
