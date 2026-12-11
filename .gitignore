@@ -1,6 +1,6 @@
 venv/
 *.egg-info/
-
+*.xml
 try_*.py
 
 __pycache__/
