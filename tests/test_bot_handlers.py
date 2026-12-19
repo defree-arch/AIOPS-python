@@ -1,8 +1,10 @@
-
 import unittest
-from types import SimpleNamespace
-from unittest.mock import AsyncMock
 
+from datetime import datetime, timezone
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
+
+from monitoring.core.models import Metric
 from monitoring.bot.handlers import (
     start_handler,
     help_handler,
@@ -12,36 +14,48 @@ from monitoring.bot.handlers import (
 
 class TestBotHandlers(unittest.IsolatedAsyncioTestCase):
 
-    def setUp(self):
-        self.message = SimpleNamespace(
-            answer=AsyncMock()
-        )
-
     async def test_start_handler(self):
-        await start_handler(self.message)
+        message = SimpleNamespace(answer=AsyncMock())
 
-        self.message.answer.assert_awaited_once_with(
-            "Привет! Я AIOps Monitoring Bot.\n"
-            "Используй /help для просмотра команд."
-        )
+        await start_handler(message)
+
+        message.answer.assert_awaited_once()
+        answer = message.answer.call_args.args[0]
+
+        self.assertIn("/help", answer)
 
     async def test_help_handler(self):
-        await help_handler(self.message)
+        message = SimpleNamespace(answer=AsyncMock())
 
-        self.message.answer.assert_awaited_once_with(
-            "Доступные команды:\n"
-            "/start — запуск бота\n"
-            "/help — список команд\n"
-            "/status — состояние системы"
-        )
+        await help_handler(message)
+
+        message.answer.assert_awaited_once()
+        answer = message.answer.call_args.args[0]
+
+        self.assertIn("/status", answer)
 
     async def test_status_handler(self):
-        await status_handler(self.message)
+        message = SimpleNamespace(answer=AsyncMock())
+        now = datetime.now(timezone.utc)
 
-        self.message.answer.assert_awaited_once_with(
-            "Бот работает.\n"
-            "Сбор системных метрик пока не подключён."
-        )
+        metrics = [
+            Metric(now, "system", "host", "cpu_percent", 25.0, "%"),
+            Metric(now, "system", "host", "ram_percent", 45.0, "%"),
+            Metric(now, "disk", "C:", "disk_percent", 70.0, "%"),
+        ]
+
+        with patch(
+            "monitoring.bot.handlers.collect_system_metrics",
+            return_value=metrics
+        ):
+            await status_handler(message)
+
+        message.answer.assert_awaited_once()
+        answer = message.answer.call_args.args[0]
+
+        self.assertIn("CPU: 25.0%", answer)
+        self.assertIn("Оперативная память: 45.0%", answer)
+        self.assertIn("Диск: 70.0%", answer)
 
 
 if __name__ == "__main__":

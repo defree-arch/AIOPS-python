@@ -26,7 +26,10 @@ def format_system_metrics(metrics: list[Metric]) -> str:
 
     return "\n".join(lines)
 
-def format_events(events: list[Event]) -> str:
+def format_events(
+    events: list[Event],
+    title: str = "Последние события:"
+) -> str:
     if not events:
         return "События не обнаружены."
 
@@ -36,7 +39,7 @@ def format_events(events: list[Event]) -> str:
         Severity.CRITICAL: "🔴",
     }
 
-    lines = ["Последние события:"]
+    lines = [title]
 
     for event in events:
         icon = icons[event.severity]
