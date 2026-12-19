@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
-
-from monitoring.collectors import Event, Metric, Severity  # доменные модели (корневой models.py)
+import sqlite3
+from contextlib import closing
+from monitoring.core.models import Event, Metric, Severity 
 
 from .connection import connect, init_db
 
@@ -88,6 +89,8 @@ def get_latest_metrics(n: int, db_path=None) -> list[Metric]:
         rows = conn.execute(
             "SELECT * FROM metrics ORDER BY ts DESC, id DESC LIMIT ?", (n,)
         ).fetchall()
+        cursor = conn.cursor()
+        cursor.execute('SELECT * FROM table_name')
     return [_row_to_metric(r) for r in rows]
 
 
