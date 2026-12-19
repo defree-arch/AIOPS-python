@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from monitoring.collectors import Event, Metric, Severity
+from monitoring.core.models import Event, Metric, Severity
 
 from .connection import connect, init_db
 
