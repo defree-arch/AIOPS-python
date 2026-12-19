@@ -1,5 +1,3 @@
-"""Коллектор метрик Docker-контейнеров."""
-
 import logging
 from datetime import datetime, timezone
 
@@ -21,6 +19,8 @@ UNIT_PERCENT = "%"
 
 STATUS_RUNNING = "running"
 
+DOCKER_TIMEOUT_SECONDS = 5
+
 logger = logging.getLogger(__name__)
 
 _READ_ERRORS = (
@@ -33,7 +33,6 @@ _RawMetric = tuple[str, str, float | None, str]
 
 
 def _calc_cpu_percent(stats: dict) -> float | None:
-    """Загрузка CPU в процентах или None, если данных не хватает."""
     try:
         cpu_stats = stats["cpu_stats"]
         precpu_stats = stats["precpu_stats"]
@@ -78,7 +77,6 @@ def _collect_container(
     container: "docker.models.containers.Container",
     with_stats: bool,
 ) -> list[_RawMetric]:
-    
     name = container.name.lstrip("/")
     raw: list[_RawMetric] = []
 
@@ -88,7 +86,7 @@ def _collect_container(
     try:
         restart_count = float(container.attrs["RestartCount"])
     except _PARSE_ERRORS as e:
-        logger.warning("Не удалось прочитать RestartCount контейнера %s: %s", name, e)
+        logger.warning("Failed to read RestartCount of container %s: %s", name, e)
     else:
         raw.append((name, METRIC_RESTART_COUNT, restart_count, UNIT_COUNT))
 
@@ -96,7 +94,7 @@ def _collect_container(
         try:
             stats = container.stats(stream=False)
         except _READ_ERRORS as e:
-            logger.warning("Не удалось получить stats контейнера %s: %s", name, e)
+            logger.warning("Failed to get stats of container %s: %s", name, e)
         else:
             raw.append(
                 (name, METRIC_CONTAINER_CPU_PERCENT, _calc_cpu_percent(stats), UNIT_PERCENT)
@@ -115,26 +113,37 @@ def _collect_container(
 
 def collect_docker_metrics(max_stats_containers: int = 10) -> list[Metric]:
     try:
-        client = docker.from_env()
-        containers = client.containers.list(all=True)
+        client = docker.from_env(timeout=DOCKER_TIMEOUT_SECONDS)
     except _READ_ERRORS as e:
-        logger.warning("Docker недоступен: %s", e)
+        logger.warning("Docker is unavailable: %s", e)
         return []
 
     raw_metrics: list[_RawMetric] = []
     stats_used = 0
 
-    for container in containers:
+    try:
         try:
-            with_stats = (
-                container.status == STATUS_RUNNING
-                and stats_used < max_stats_containers
-            )
-            if with_stats:
-                stats_used += 1
-            raw_metrics.extend(_collect_container(container, with_stats))
-        except _READ_ERRORS + _PARSE_ERRORS as e:
-            logger.warning("Не удалось обработать контейнер %s: %s", container, e)
+            containers = client.containers.list(all=True)
+        except _READ_ERRORS as e:
+            logger.warning("Docker is unavailable: %s", e)
+            return []
+
+        for container in containers:
+            try:
+                container.reload()
+                with_stats = (
+                    container.status == STATUS_RUNNING
+                    and stats_used < max_stats_containers
+                )
+                if with_stats:
+                    stats_used += 1
+                raw_metrics.extend(_collect_container(container, with_stats))
+            except _READ_ERRORS + _PARSE_ERRORS as e:
+                logger.warning(
+                    "Failed to process container %s: %s", container.name, e
+                )
+    finally:
+        client.close()
 
     timestamp = datetime.now(timezone.utc)
 
