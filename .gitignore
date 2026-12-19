@@ -1,8 +1,0 @@
-venv/
-*.egg-info/
-*.xml
-try_*.py
-
-__pycache__/
-.env
-data/*.db
