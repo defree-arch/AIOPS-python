@@ -1,7 +1,5 @@
 from datetime import datetime, timedelta, timezone
-
 from monitoring.core.models import Event, Metric, Severity
-
 from .connection import connect, init_db
 
 _ready: set[str] = set()
