@@ -6,7 +6,7 @@ from monitoring.core.models import Metric
 
 SOURCE_PROCESS = "process"
 MEMORY_PERCENT = "memory_percent"
-CPU_PERCENT = "cpu_percent"
+CPU_PERCENT = "proc_cpu_percent"
 UNIT = "%"
 CPU_WINDOW_SEC = 1
 DEFAULT_LIMIT = 10
