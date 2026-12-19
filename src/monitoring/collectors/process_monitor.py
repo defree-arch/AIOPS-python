@@ -119,3 +119,11 @@ def collect_process_cpu_metrics(limit=DEFAULT_LIMIT) -> list[Metric]:
     )
 
     return process_metrics
+
+def collect_process_metrics(limit=DEFAULT_LIMIT) -> list[Metric]:
+    all_metrics = []
+    for metric in collect_process_cpu_metrics():
+        all_metrics.append(metric)
+    for metric in collect_process_memory_metrics():
+        all_metrics.append(metric)
+    return all_metrics
