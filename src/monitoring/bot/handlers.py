@@ -8,6 +8,7 @@ from aiogram.types import Message
 from aiogram import F
 from monitoring.bot.formatters import format_system_metrics, format_events
 from monitoring.database.repository import get_events, get_current_metrics
+from monitoring.ai.analyzer import analyze_event
 
 router = Router()
 
@@ -27,7 +28,8 @@ async def help_handler(message: Message) -> None:
         "/start — запуск бота\n"
         "/help — список команд\n"
         "/status — состояние системы\n"
-        "/events — последние события"
+        "/events — последние события\n"
+        "/analyze — AI-анализ последнего события"
     )
 
 
@@ -58,3 +60,22 @@ async def events_handler(message: Message) -> None:
         return
 
     await message.answer(format_events(events))
+
+@router.message(Command("analyze"), F.chat.type == "private")
+async def analyze_handler(message: Message) -> None:
+    try:
+        events = await asyncio.to_thread(get_events, limit=1)
+    except Exception:
+        logging.exception("Ошибка получения события")
+        await message.answer("Не удалось получить событие.")
+        return
+
+    if not events:
+        await message.answer("Нет событий для анализа.")
+        return
+
+    await message.answer("Анализирую последнее событие...")
+
+    result = await analyze_event(events[0])
+
+    await message.answer(result.text[:3900])
