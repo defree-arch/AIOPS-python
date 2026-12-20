@@ -9,6 +9,7 @@ from aiogram import F
 from monitoring.bot.formatters import format_system_metrics, format_events
 from monitoring.database.repository import get_events, get_current_metrics
 from monitoring.ai.analyzer import analyze_event
+from monitoring.reports.generator import generate_report
 
 router = Router()
 
@@ -30,6 +31,7 @@ async def help_handler(message: Message) -> None:
         "/status — состояние системы\n"
         "/events — последние события\n"
         "/analyze — AI-анализ последнего события"
+        "\n/report — отчёт за последние 12 часов"
     )
 
 
@@ -79,3 +81,14 @@ async def analyze_handler(message: Message) -> None:
     result = await analyze_event(events[0])
 
     await message.answer(result.text[:3900])
+
+@router.message(Command("report"), F.chat.type == "private")
+async def report_handler(message: Message) -> None:
+    try:
+        report = await asyncio.to_thread(generate_report)
+    except Exception:
+        logging.exception("Ошибка формирования отчёта")
+        await message.answer("Не удалось сформировать отчёт.")
+        return
+
+    await message.answer(report)

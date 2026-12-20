@@ -158,6 +158,25 @@ def get_events_after_id(last_id: int, db_path=None) -> list[Event]:
 
     return [_row_to_event(row) for row in rows]
 
+def get_events_in_period(
+    since: datetime,
+    until: datetime,
+    db_path=None
+) -> list[Event]:
+
+    with _conn(db_path) as conn:
+        rows = conn.execute(
+            """
+            SELECT * FROM events
+            WHERE started_at <= ?
+            AND (finished_at IS NULL OR finished_at > ?)
+            ORDER BY started_at DESC
+            """,
+            (_dt_to_str(until), _dt_to_str(since))
+        ).fetchall()
+
+    return [_row_to_event(row) for row in rows]
+
 def get_open_event(dedup_key: tuple[str, str, str], db_path=None) -> Event | None:
     """Открытое событие по ключу (source_type, name, metric) = Event.dedup_key."""
     source_type, name, metric = dedup_key
