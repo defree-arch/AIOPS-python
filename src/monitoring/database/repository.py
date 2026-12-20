@@ -139,6 +139,25 @@ def delete_old_metrics(older_than: timedelta, db_path=None) -> int:
 
 # ---------- события ----------
 
+def get_latest_event_id(db_path=None) -> int:
+    with _conn(db_path) as conn:
+        row = conn.execute(
+            "SELECT COALESCE(MAX(id), 0) FROM events"
+        ).fetchone()
+
+    return row[0]
+
+
+def get_events_after_id(last_id: int, db_path=None) -> list[Event]:
+    with _conn(db_path) as conn:
+        rows = conn.execute(
+            "SELECT * FROM events WHERE id > ? "
+            "ORDER BY id ASC LIMIT 100",
+            (last_id,)
+        ).fetchall()
+
+    return [_row_to_event(row) for row in rows]
+
 def get_open_event(dedup_key: tuple[str, str, str], db_path=None) -> Event | None:
     """Открытое событие по ключу (source_type, name, metric) = Event.dedup_key."""
     source_type, name, metric = dedup_key

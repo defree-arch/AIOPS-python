@@ -45,7 +45,7 @@ class TestBotHandlers(unittest.IsolatedAsyncioTestCase):
         ]
 
         with patch(
-            "monitoring.bot.handlers.collect_system_metrics",
+            "monitoring.bot.handlers.get_current_metrics",
             return_value=metrics
         ):
             await status_handler(message)

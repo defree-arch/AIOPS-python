@@ -5,11 +5,9 @@ import logging
 from aiogram import Router
 from aiogram.filters import Command, CommandStart
 from aiogram.types import Message
-from pathlib import Path
 from aiogram import F
-from monitoring.collectors.system_monitor import collect_system_metrics
 from monitoring.bot.formatters import format_system_metrics, format_events
-from monitoring.database.repository import get_events
+from monitoring.database.repository import get_events, get_current_metrics
 
 router = Router()
 
@@ -36,12 +34,15 @@ async def help_handler(message: Message) -> None:
 @router.message(Command("status"), F.chat.type == "private")
 async def status_handler(message: Message) -> None:
     try:
-        metrics = await asyncio.to_thread(
-            collect_system_metrics,
-            Path.cwd().anchor
-        )
+        metrics = await asyncio.to_thread(get_current_metrics)
+
+        metrics = [
+            metric for metric in metrics
+            if metric.source_type in {"system", "disk"}
+        ]
+
     except Exception:
-        logging.exception("Ошибка сбора системных метрик")
+        logging.exception("Ошибка получения системных метрик")
         await message.answer("Не удалось получить данные системы.")
         return
 
