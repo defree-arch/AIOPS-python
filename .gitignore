@@ -1,8 +1,10 @@
 venv/
 *.egg-info/
-*.xml
-try_*.py
-
 __pycache__/
+.pytest_cache/
+
 .env
-data/*.db
+
+data/*.db*
+
+try_*.py
