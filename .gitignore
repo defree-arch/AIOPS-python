@@ -1,10 +1,13 @@
 venv/
+.venv/
 *.egg-info/
 __pycache__/
 .pytest_cache/
+*.xml
+try_*.py
 
 .env
 
 data/*.db*
-
-try_*.py
+monitor.db
+monitor.db-*

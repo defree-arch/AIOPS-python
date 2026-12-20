@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS events (
     source_type TEXT    NOT NULL,
     name        TEXT    NOT NULL,
     metric      TEXT    NOT NULL,
-    limit_value REAL    NOT NULL, 
+    limit_value REAL    NOT NULL,
     peak_val    REAL    NOT NULL,
     last_val    REAL    NOT NULL,
     unit        TEXT    NOT NULL,

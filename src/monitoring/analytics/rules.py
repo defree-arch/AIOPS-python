@@ -49,13 +49,13 @@ DEFAULT_RULES: list[Rule] = [
     Rule("memory_percent", 50, Severity.WARNING, min_samples=3, source_type="process"),
     Rule("memory_percent", 75, Severity.CRITICAL, min_samples=2, source_type="process"),
 
-    # Логи 
+    # Логи
     Rule("error_count", 10, Severity.WARNING),
     Rule("error_count", 15, Severity.CRITICAL),
     Rule("warning_count", 20, Severity.WARNING),
     Rule("warning_count", 30, Severity.CRITICAL),
 
-    # Docker 
+    # Docker
     Rule("container_down", 0.5, Severity.CRITICAL, source_type="docker"),
     Rule("restart_count", 3, Severity.WARNING, source_type="docker"),
     Rule("container_cpu_percent", 80, Severity.WARNING, min_samples=3, source_type="docker"),
