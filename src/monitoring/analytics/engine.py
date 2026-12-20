@@ -1,5 +1,3 @@
-"""Движок аналитики: превращает пакеты метрик в события."""
-
 from datetime import datetime
 
 from monitoring.core.models import Event, Metric
@@ -30,7 +28,6 @@ class Engine:
         self._missed: dict[DedupKey, int] = {}  # пакетов подряд без метрики
 
     def restore(self, events: list[Event]) -> None:
-        """При старте: открытые события из БД (finished_at IS NULL)."""
         for e in events:
             if e.finished_at is None:
                 self._open[e.dedup_key] = e

@@ -13,7 +13,6 @@ from monitoring.bot.handlers import router
 from monitoring.bot.notifications import watch_events
 from monitoring.scheduler.tasks import report_loop
 
-
 async def main():
     load_dotenv()
 
