@@ -3,24 +3,24 @@ from unittest.mock import patch
 
 import pytest
 
-from monitoring.collectors.log_monitor import collect_log_metrics
+from monitoring.collectors import log_monitor
 
 
 def test_returns_two_metrics_with_expected_fields(monkeypatch):
     monkeypatch.setattr(
-        collect_log_metrics,
+        log_monitor,
         "get_raw_events",
         lambda window_ms: "<Event></Event>",
     )
     monkeypatch.setattr(
-        collect_log_metrics,
+        log_monitor,
         "parse_levels",
         lambda raw_xml: [1, 2, 3, 2, 1, 3],
     )
 
     result = {
         m.metric: m
-        for m in collect_log_metrics.collect_log_metrics()
+        for m in log_monitor.collect_log_metrics()
     }
 
     assert set(result) == {"warning_count", "error_count"}
@@ -38,17 +38,17 @@ def test_returns_two_metrics_with_expected_fields(monkeypatch):
 
 def test_all_metrics_share_one_aware_timestamp(monkeypatch):
     monkeypatch.setattr(
-        collect_log_metrics,
+        log_monitor,
         "get_raw_events",
         lambda window_ms: "",
     )
     monkeypatch.setattr(
-        collect_log_metrics,
+        log_monitor,
         "parse_levels",
         lambda raw_xml: [],
     )
 
-    metrics = collect_log_metrics.collect_log_metrics()
+    metrics = log_monitor.collect_log_metrics()
 
     assert len({m.timestamp for m in metrics}) == 1
     assert metrics[0].timestamp.tzinfo is not None
@@ -62,19 +62,19 @@ def test_default_window_is_used(monkeypatch):
         return ""
 
     monkeypatch.setattr(
-        collect_log_metrics,
+        log_monitor,
         "get_raw_events",
         fake_get_raw_events,
     )
     monkeypatch.setattr(
-        collect_log_metrics,
+        log_monitor,
         "parse_levels",
         lambda raw_xml: [],
     )
 
-    collect_log_metrics.collect_log_metrics()
+    log_monitor.collect_log_metrics()
 
-    assert captured["window_ms"] == collect_log_metrics.DEFAULT_WINDOW_MS
+    assert captured["window_ms"] == log_monitor.DEFAULT_WINDOW_MS
 
 
 @pytest.mark.parametrize("window_ms", [0, -1, -100])
@@ -86,27 +86,27 @@ def test_invalid_window_uses_default(monkeypatch, caplog, window_ms):
         return ""
 
     monkeypatch.setattr(
-        collect_log_metrics,
+        log_monitor,
         "get_raw_events",
         fake_get_raw_events,
     )
     monkeypatch.setattr(
-        collect_log_metrics,
+        log_monitor,
         "parse_levels",
         lambda raw_xml: [],
     )
 
     with caplog.at_level("WARNING"):
-        collect_log_metrics.collect_log_metrics(window_ms)
+        log_monitor.collect_log_metrics(window_ms)
 
-    assert captured["window_ms"] == collect_log_metrics.DEFAULT_WINDOW_MS
+    assert captured["window_ms"] == log_monitor.DEFAULT_WINDOW_MS
     assert "Invalid time window" in caplog.text
 
 
 def test_count_levels_correctly_counts_events():
     levels = [1, 2, 3, 3, 2, 1, 3]
 
-    result = collect_log_metrics.count_levels(levels)
+    result = log_monitor.count_levels(levels)
 
     assert result == {
         "warning_count": 3,
@@ -115,7 +115,7 @@ def test_count_levels_correctly_counts_events():
 
 
 def test_empty_levels_returns_zero_counts():
-    result = collect_log_metrics.count_levels([])
+    result = log_monitor.count_levels([])
 
     assert result == {
         "warning_count": 0,
@@ -125,16 +125,16 @@ def test_empty_levels_returns_zero_counts():
 
 def test_read_error_returns_empty_list(monkeypatch, caplog):
     def fake_get_raw_events(window_ms):
-        raise collect_log_metrics.LogReadError("read failed")
+        raise log_monitor.LogReadError("read failed")
 
     monkeypatch.setattr(
-        collect_log_metrics,
+        log_monitor,
         "get_raw_events",
         fake_get_raw_events,
     )
 
     with caplog.at_level("WARNING"):
-        result = collect_log_metrics.collect_log_metrics()
+        result = log_monitor.collect_log_metrics()
 
     assert result == []
     assert "log read failed" in caplog.text
@@ -142,12 +142,12 @@ def test_read_error_returns_empty_list(monkeypatch, caplog):
 
 def test_parse_error_returns_empty_list(monkeypatch):
     monkeypatch.setattr(
-        collect_log_metrics,
+        log_monitor,
         "get_raw_events",
         lambda window_ms: "<invalid",
     )
 
-    result = collect_log_metrics.collect_log_metrics()
+    result = log_monitor.collect_log_metrics()
 
     assert result == []
 
@@ -157,13 +157,13 @@ def test_unexpected_error_is_not_swallowed(monkeypatch):
         raise RuntimeError("unexpected bug")
 
     monkeypatch.setattr(
-        collect_log_metrics,
+        log_monitor,
         "get_raw_events",
         fake_get_raw_events,
     )
 
     with pytest.raises(RuntimeError):
-        collect_log_metrics.collect_log_metrics()
+        log_monitor.collect_log_metrics()
 
 
 def test_parse_levels_extracts_event_levels():
@@ -185,7 +185,7 @@ def test_parse_levels_extracts_event_levels():
     </Event>
     """
 
-    result = collect_log_metrics.parse_levels(raw_xml)
+    result = log_monitor.parse_levels(raw_xml)
 
     assert result == [1, 2, 3]
 
@@ -198,23 +198,23 @@ def test_parse_levels_skips_events_without_level(caplog):
     """
 
     with caplog.at_level("DEBUG"):
-        result = collect_log_metrics.parse_levels(raw_xml)
+        result = log_monitor.parse_levels(raw_xml)
 
     assert result == []
     assert "skipped events: 1" in caplog.text
 
 
 def test_parse_levels_invalid_xml_raises_log_read_error():
-    with pytest.raises(collect_log_metrics.LogReadError):
-        collect_log_metrics.parse_levels("<invalid")
+    with pytest.raises(log_monitor.LogReadError):
+        log_monitor.parse_levels("<invalid")
 
 
 def test_unsupported_platform_raises_log_read_error(monkeypatch):
-    monkeypatch.setattr(collect_log_metrics.sys, "platform", "linux")
+    monkeypatch.setattr(log_monitor.sys, "platform", "linux")
 
-    with pytest.raises(collect_log_metrics.LogReadError):
-        collect_log_metrics.get_raw_events(
-            collect_log_metrics.DEFAULT_WINDOW_MS
+    with pytest.raises(log_monitor.LogReadError):
+        log_monitor.get_raw_events(
+            log_monitor.DEFAULT_WINDOW_MS
         )
 
 
@@ -230,33 +230,33 @@ def test_wevtutil_error_raises_log_read_error(monkeypatch):
     )()
 
     monkeypatch.setattr(
-        collect_log_metrics.subprocess,
+        log_monitor.subprocess,
         "run",
         lambda *args, **kwargs: fake_result,
     )
-    monkeypatch.setattr(collect_log_metrics.sys, "platform", "win32")
+    monkeypatch.setattr(log_monitor.sys, "platform", "win32")
 
-    with pytest.raises(collect_log_metrics.LogReadError):
-        collect_log_metrics.get_raw_events(
-            collect_log_metrics.DEFAULT_WINDOW_MS
+    with pytest.raises(log_monitor.LogReadError):
+        log_monitor.get_raw_events(
+            log_monitor.DEFAULT_WINDOW_MS
         )
 
 
 def test_wevtutil_timeout_raises_log_read_error(monkeypatch):
     def fake_run(*args, **kwargs):
-        raise collect_log_metrics.subprocess.TimeoutExpired(
+        raise log_monitor.subprocess.TimeoutExpired(
             cmd="wevtutil",
-            timeout=collect_log_metrics.TIMEOUT,
+            timeout=log_monitor.TIMEOUT,
         )
 
     monkeypatch.setattr(
-        collect_log_metrics.subprocess,
+        log_monitor.subprocess,
         "run",
         fake_run,
     )
-    monkeypatch.setattr(collect_log_metrics.sys, "platform", "win32")
+    monkeypatch.setattr(log_monitor.sys, "platform", "win32")
 
-    with pytest.raises(collect_log_metrics.LogReadError):
-        collect_log_metrics.get_raw_events(
-            collect_log_metrics.DEFAULT_WINDOW_MS
+    with pytest.raises(log_monitor.LogReadError):
+        log_monitor.get_raw_events(
+            log_monitor.DEFAULT_WINDOW_MS
         )
