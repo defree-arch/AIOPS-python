@@ -61,13 +61,6 @@ $env:MONITOR_INTERVAL_SECONDS = "5"
 python -m monitoring.main
 ```
 
-## Проверка работы
-
-1. Запустите программу на несколько минут и создайте нагрузку на CPU или остановите контейнер (`docker stop <имя>`).
-2. Откройте базу `data/monitor.db` (расширение SQLite для VS Code или `sqlite3 data/monitor.db`).
-3. Посмотрите события: `SELECT * FROM events ORDER BY started_at DESC;`.
-4. После возврата в норму у события появляется `finished_at`.
-
 ## Тесты
 
 ```powershell
