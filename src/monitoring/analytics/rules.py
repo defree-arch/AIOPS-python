@@ -62,4 +62,7 @@ DEFAULT_RULES: list[Rule] = [
     Rule("container_cpu_percent", 95, Severity.CRITICAL, min_samples=2, source_type="docker"),
     Rule("container_memory_percent", 85, Severity.WARNING, min_samples=3, source_type="docker"),
     Rule("container_memory_percent", 95, Severity.CRITICAL, min_samples=2, source_type="docker"),
+
+    # Сервис
+    Rule("service_down", 0.5, Severity.CRITICAL, source_type="service"),
 ]

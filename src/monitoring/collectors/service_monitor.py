@@ -1,7 +1,7 @@
-""":
+"""
     MONITOR_SERVICES="web=http://localhost:8080,db=tcp://localhost:5432"
 """
-
+# python -m http.server 8080
 import http.client
 import logging
 import os
