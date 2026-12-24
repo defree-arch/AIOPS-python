@@ -210,7 +210,7 @@ def test_parse_levels_invalid_xml_raises_log_read_error():
 
 
 def test_unsupported_platform_raises_log_read_error(monkeypatch):
-    monkeypatch.setattr(log_monitor.sys, "platform", "linux")
+    monkeypatch.setattr(log_monitor.sys, "platform", "unsupported")
 
     with pytest.raises(log_monitor.LogReadError):
         log_monitor.get_raw_events(

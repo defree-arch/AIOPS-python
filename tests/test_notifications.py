@@ -2,7 +2,8 @@ import unittest
 
 from datetime import datetime, timezone
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
+from monitoring.ai.analyzer import AnalysisResult
 
 from monitoring.core.models import Event, Severity
 from monitoring.bot.notifications import send_event_notification
@@ -25,7 +26,10 @@ class TestNotifications(unittest.IsolatedAsyncioTestCase):
             severity=Severity.CRITICAL,
         )
 
-        await send_event_notification(bot, {101, 202}, event)
+        with patch("monitoring.bot.notifications.analyze_and_save", new_callable=AsyncMock) as analyze:
+            analyze.return_value = AnalysisResult("Проверить процессы", True)
+            await send_event_notification(bot, {101, 202}, event)
+            analyze.assert_awaited_once_with(event)
 
         self.assertEqual(bot.send_message.await_count, 2)
 

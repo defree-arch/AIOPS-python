@@ -410,12 +410,12 @@ def test_collect_process_metrics_returns_cpu_and_memory(monkeypatch):
     monkeypatch.setattr(
         process_monitor,
         "collect_process_cpu_metrics",
-        lambda: [cpu_metric],
+        lambda limit=10: [cpu_metric],
     )
     monkeypatch.setattr(
         process_monitor,
         "collect_process_memory_metrics",
-        lambda: [memory_metric],
+        lambda limit=10: [memory_metric],
     )
 
     result = process_monitor.collect_process_metrics()

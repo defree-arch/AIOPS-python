@@ -2,6 +2,7 @@ from datetime import datetime, timedelta, timezone
 from statistics import fmean
 
 from monitoring.core.models import Severity
+from monitoring.bot.formatters import format_processes, format_services, format_logs, format_docker
 from monitoring.database.repository import (
     get_current_metrics,
     get_metric_history,
@@ -30,6 +31,7 @@ def generate_report(hours: int = 12, db_path=None) -> str:
 
     metrics = get_current_metrics(db_path=db_path)
 
+    system_count = 0
     for metric in metrics:
         if metric.source_type not in {"system", "disk"}:
             continue
@@ -37,6 +39,7 @@ def generate_report(hours: int = 12, db_path=None) -> str:
         if metric.metric not in labels:
             continue
 
+        system_count += 1
         history = get_metric_history(
             metric.source_type,
             metric.name,
@@ -59,9 +62,13 @@ def generate_report(hours: int = 12, db_path=None) -> str:
             f"максимум {max(values):.1f}{metric.unit}"
         )
 
-    if not metrics:
-        lines.append("Нет сохранённых метрик")
+    if not system_count:
+        lines.append("Нет сохранённых метрик" if not metrics else "Нет сохранённых системных метрик")
 
+    lines.append("\nПоследние сохранённые снимки (не средние за период):")
+    for formatter in (format_processes, format_services, format_logs, format_docker):
+        lines.append(formatter(metrics))
+        lines.append("")
     events = get_events_in_period(since, until, db_path=db_path)
 
     lines.append(f"\nВсего событий за период: {len(events)}")

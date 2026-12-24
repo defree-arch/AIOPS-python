@@ -53,6 +53,6 @@ class TestEvents(unittest.IsolatedAsyncioTestCase):
             answer = message.answer.call_args.args[0]
 
             self.assertIn("CRITICAL", answer)
-            self.assertIn("cpu_percent", answer)
+            self.assertIn("Загрузка CPU", answer)
             self.assertIn("97.0%", answer)
             self.assertIn("Активно", answer)

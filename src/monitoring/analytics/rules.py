@@ -44,8 +44,8 @@ DEFAULT_RULES: list[Rule] = [
     Rule("disk_percent", 95, Severity.CRITICAL, source_type="disk"),
 
     # Процессы
-    Rule("proc_cpu_percent", 80, Severity.WARNING, min_samples=3, source_type="process"),
-    Rule("proc_cpu_percent", 95, Severity.CRITICAL, min_samples=2, source_type="process"),
+    Rule("cpu_percent", 80, Severity.WARNING, min_samples=3, source_type="process"),
+    Rule("cpu_percent", 95, Severity.CRITICAL, min_samples=2, source_type="process"),
     Rule("memory_percent", 50, Severity.WARNING, min_samples=3, source_type="process"),
     Rule("memory_percent", 75, Severity.CRITICAL, min_samples=2, source_type="process"),
 
@@ -54,6 +54,9 @@ DEFAULT_RULES: list[Rule] = [
     Rule("error_count", 15, Severity.CRITICAL),
     Rule("warning_count", 20, Severity.WARNING),
     Rule("warning_count", 30, Severity.CRITICAL),
+
+    # Сервисы
+    Rule("service_down", 0.5, Severity.CRITICAL, source_type="service"),
 
     # Docker
     Rule("container_down", 0.5, Severity.CRITICAL, source_type="docker"),
