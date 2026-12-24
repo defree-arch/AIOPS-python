@@ -11,3 +11,4 @@ try_*.py
 data/*.db*
 monitor.db
 monitor.db-*
+*.pyc
