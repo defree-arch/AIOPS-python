@@ -137,8 +137,6 @@ def delete_old_metrics(older_than: timedelta, db_path=None) -> int:
         return conn.execute("DELETE FROM metrics WHERE ts < ?", (cutoff,)).rowcount
 
 
-# ---------- события ----------
-
 def get_latest_event_id(db_path=None) -> int:
     with _conn(db_path) as conn:
         row = conn.execute(
