@@ -178,7 +178,7 @@ def test_cpu_returns_metrics_with_expected_fields(monkeypatch):
     assert len(result) == 1
     assert result[0].name == "test_process:100"
     assert result[0].source_type == "process"
-    assert result[0].metric == "cpu_percent"
+    assert result[0].metric == "proc_cpu_percent"
     assert result[0].value == 25.0
     assert result[0].unit == "%"
 
