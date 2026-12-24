@@ -6,7 +6,7 @@ from monitoring.core.models import Metric
 
 SOURCE_PROCESS = "process"
 MEMORY_PERCENT = "memory_percent"
-CPU_PERCENT = "proc_cpu_percent"
+CPU_PERCENT = "cpu_percent"
 UNIT = "%"
 CPU_WINDOW_SEC = 1
 DEFAULT_LIMIT = 10
@@ -122,8 +122,8 @@ def collect_process_cpu_metrics(limit=DEFAULT_LIMIT) -> list[Metric]:
 
 def collect_process_metrics(limit=DEFAULT_LIMIT) -> list[Metric]:
     all_metrics = []
-    for metric in collect_process_cpu_metrics():
+    for metric in collect_process_cpu_metrics(limit):
         all_metrics.append(metric)
-    for metric in collect_process_memory_metrics():
+    for metric in collect_process_memory_metrics(limit):
         all_metrics.append(metric)
     return all_metrics

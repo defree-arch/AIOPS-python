@@ -11,6 +11,8 @@ from aiogram.exceptions import TelegramAPIError
 
 from monitoring.core.models import Event
 from monitoring.bot.formatters import format_events
+from monitoring.ai.analyzer import analyze_and_save
+from monitoring.bot.messages import split_message
 
 
 logger = logging.getLogger(__name__)
@@ -22,14 +24,17 @@ async def send_event_notification(
     event: Event
 ) -> None:
 
+    if not user_ids:
+        return
     text = format_events([event], title="🚨 Новое событие:")
+    if event.finished_at is None:
+        result = await analyze_and_save(event)
+        text += "\n\n" + ("AI-анализ:" if result.used_ai else "Без AI:") + "\n" + result.text
 
     for user_id in user_ids:
         try:
-            await bot.send_message(
-                chat_id=user_id,
-                text=text
-            )
+            for part in split_message(text):
+                await bot.send_message(chat_id=user_id, text=part)
         except TelegramAPIError:
             logger.exception(
                 "Не удалось отправить уведомление пользователю %s",

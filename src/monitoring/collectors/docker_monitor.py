@@ -111,12 +111,24 @@ def _collect_container(
     return raw
 
 
-def collect_docker_metrics(max_stats_containers: int = 10) -> list[Metric]:
+def collect_docker_metrics(
+    max_stats_containers: int = 10, *, include_status: bool = False
+) -> list[Metric]:
+    # Отдельный источник: служебные метрики не влияют на правила контейнеров.
+    def status(available: bool, count: int = 0) -> list[Metric]:
+        if not include_status:
+            return []
+        now = datetime.now(timezone.utc)
+        return [
+            Metric(now, "collector", "docker", "docker_available", float(available), "bool"),
+            Metric(now, "collector", "docker", "docker_container_count", float(count), "count"),
+        ]
+
     try:
         client = docker.from_env(timeout=DOCKER_TIMEOUT_SECONDS)
     except _READ_ERRORS as e:
         logger.warning("Docker is unavailable: %s", e)
-        return []
+        return status(False)
 
     raw_metrics: list[_RawMetric] = []
     stats_used = 0
@@ -126,7 +138,7 @@ def collect_docker_metrics(max_stats_containers: int = 10) -> list[Metric]:
             containers = client.containers.list(all=True)
         except _READ_ERRORS as e:
             logger.warning("Docker is unavailable: %s", e)
-            return []
+            return status(False)
 
         for container in containers:
             try:
@@ -147,7 +159,7 @@ def collect_docker_metrics(max_stats_containers: int = 10) -> list[Metric]:
 
     timestamp = datetime.now(timezone.utc)
 
-    return [
+    return status(True, len(containers)) + [
         Metric(
             timestamp=timestamp,
             source_type=SOURCE_TYPE,

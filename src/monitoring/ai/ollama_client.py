@@ -8,6 +8,10 @@ class OllamaError(Exception):
     pass
 
 
+class OllamaIncompleteError(OllamaError):
+    """Модель не закончила генерацию естественным образом."""
+
+
 class OllamaClient:
 
     def __init__(self):
@@ -24,7 +28,7 @@ class OllamaClient:
             "keep_alive": 0,
             "options": {
                 "temperature": 0.2,
-                "num_predict": 300,
+                "num_predict": 500,
             },
         }
 
@@ -47,6 +51,12 @@ class OllamaClient:
 
         if not isinstance(data, dict):
             raise OllamaError("Некорректный ответ Ollama")
+
+        # При stream=False ожидается завершённый ответ. Не выдаём
+        # усечённый текст за полный AI-анализ.
+        if data.get("done") is not True or data.get("done_reason") not in (None, "stop"):
+            reason = data.get("done_reason") or "incomplete"
+            raise OllamaIncompleteError(f"Генерация остановлена: {reason}")
 
         result = data.get("response")
 

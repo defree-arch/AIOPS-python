@@ -4,7 +4,9 @@ import logging
 import os
 import sqlite3
 import time
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
+from dataclasses import replace
+from dotenv import load_dotenv
 from pathlib import Path
 from typing import Callable, NamedTuple
 
@@ -46,14 +48,34 @@ def _interval_from_env() -> float:
     return value if value > 0 else DEFAULT_INTERVAL_SECONDS
 
 
-def build_collectors(disk_path: str) -> list[Collector]:
+def snapshot(name: str, collect: Callable[[], list[Metric]]) -> list[Metric]:
+    """Помечает все измерения одного сборщика временем завершения пакета."""
+    try:
+        metrics = collect()
+        ok = bool(metrics)
+    except Exception:
+        logger.exception("Collector %s failed", name)
+        metrics = []
+        ok = False
+    now = datetime.now(timezone.utc)
     return [
+        *(replace(metric, timestamp=now) for metric in metrics),
+        Metric(now, "collector", name, "sample_count",
+               float(sum(metric.source_type != "collector" for metric in metrics)), "count"),
+        Metric(now, "collector", name, "sample_available", float(ok), "bool"),
+    ]
+
+
+def build_collectors(disk_path: str) -> list[Collector]:
+    collectors = [
         ("system", lambda: collect_system_metrics(disk_path)),
         ("process", collect_process_metrics),
         ("logs", collect_log_metrics),
-        ("docker", collect_docker_metrics),
+        ("docker", lambda: collect_docker_metrics(include_status=True)),
         ("service", collect_service_metrics),
     ]
+    return [(name, lambda name=name, collect=collect: snapshot(name, collect))
+            for name, collect in collectors]
 
 
 def collect_all(collectors: list[Collector]) -> list[Metric]:
@@ -151,6 +173,7 @@ def run(
 
 
 def main() -> None:
+    load_dotenv()
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",

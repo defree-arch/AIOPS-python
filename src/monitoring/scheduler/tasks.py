@@ -5,6 +5,7 @@ from aiogram import Bot
 from aiogram.exceptions import TelegramAPIError
 
 from monitoring.reports.generator import generate_report
+from monitoring.bot.messages import split_message
 
 
 logger = logging.getLogger(__name__)
@@ -30,10 +31,8 @@ async def report_loop(
 
         for user_id in user_ids:
             try:
-                await bot.send_message(
-                    chat_id=user_id,
-                    text=report
-                )
+                for part in split_message(report):
+                    await bot.send_message(chat_id=user_id, text=part)
             except TelegramAPIError:
                 logger.exception(
                     "Ошибка отправки отчёта пользователю %s",
