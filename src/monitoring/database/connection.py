@@ -21,7 +21,7 @@ def init_db(path: Path | str | None = None) -> None:
 @contextmanager
 def connect(path: Path | str | None = None):
     """commit при успехе, rollback при ошибке, close всегда."""
-    p = Path(path) if path else DB_PATH
+    p = Path(path) if path else Path(os.environ.get("MONITOR_DB_PATH") or DB_PATH)
     p.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(p), timeout=BUSY_TIMEOUT_S)
     conn.row_factory = sqlite3.Row

@@ -223,3 +223,20 @@ def get_events(
     with _conn(db_path) as conn:
         rows = conn.execute(sql, (-1 if limit is None else limit,)).fetchall()
     return [_row_to_event(r) for r in rows]
+
+
+def save_analysis(event_id: int, text: str, used_ai: bool, db_path=None) -> None:
+    with _conn(db_path) as conn:
+        conn.execute(
+            "INSERT INTO event_analyses (event_id, created_at, text, used_ai) VALUES (?, ?, ?, ?)",
+            (event_id, _dt_to_str(datetime.now(timezone.utc)), text, int(used_ai)),
+        )
+
+
+def get_recent_analyses(limit: int = 5, db_path=None) -> list[dict]:
+    with _conn(db_path) as conn:
+        rows = conn.execute(
+            "SELECT event_id, created_at, text, used_ai FROM event_analyses "
+            "ORDER BY created_at DESC, id DESC LIMIT ?", (limit,),
+        ).fetchall()
+    return [dict(row) for row in rows]

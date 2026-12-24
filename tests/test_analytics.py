@@ -104,7 +104,7 @@ def test_container_down_opens_and_closes_event():
 
 def test_process_event_closes_immediately_when_process_disappears():
     engine = Engine()
-    kwargs = dict(source_type="process", metric_name="proc_cpu_percent")
+    kwargs = dict(source_type="process", metric_name="cpu_percent")
     engine.process([make_metric(96, 0, name="a.exe", **kwargs)])
     created = engine.process([make_metric(96, 1, name="a.exe", **kwargs)])
     assert len(created) == 1
